@@ -71,3 +71,10 @@ def test_repeated_failure_is_unavailable(upstream, failure):
     calls = upstream(failure, failure)
     assert lookup("12345678")["status"] == "unavailable"
     assert len(calls) == 2
+
+
+def test_lookup_works_as_a_link(upstream):
+    calls = upstream((200, {"data": CAR}))
+    response = client.get("/vehicle-lookup", params={"license_plate": "123-45-678"})
+    assert response.json()["status"] == "found"
+    assert calls == ["12345678"]

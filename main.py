@@ -83,3 +83,9 @@ def vehicle_lookup(request: LookupRequest):
         result = fetch_vehicle(plate)
     log.info("Lookup %s -> %s", plate, result["status"])
     return result
+
+
+@app.get("/vehicle-lookup")
+def vehicle_lookup_link(license_plate: str = ""):
+    """The same lookup as a link, for trying it in a browser."""
+    return vehicle_lookup(LookupRequest(license_plate=license_plate))
