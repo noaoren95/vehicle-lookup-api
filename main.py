@@ -73,7 +73,7 @@ def health():
     return {"ok": True}
 
 
-@app.post("/vehicle-lookup")
+@app.post("/vehicle-info")
 def vehicle_lookup(request: LookupRequest):
     # Speech-to-text often adds spaces, dashes or dots between the digits.
     plate = re.sub(r"[\s.\-]", "", str(request.license_plate))
@@ -85,7 +85,7 @@ def vehicle_lookup(request: LookupRequest):
     return result
 
 
-@app.get("/vehicle-lookup")
+@app.get("/vehicle-info")
 def vehicle_lookup_link(license_plate: str = ""):
     """The same lookup as a link, for trying it in a browser."""
     return vehicle_lookup(LookupRequest(license_plate=license_plate))

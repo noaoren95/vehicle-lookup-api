@@ -10,7 +10,7 @@ CAR = {"manufacturer": "טויוטה", "model": "קורולה", "year": 2020, "c
 
 
 def lookup(plate):
-    response = client.post("/vehicle-lookup", json={"license_plate": plate})
+    response = client.post("/vehicle-info", json={"license_plate": plate})
     assert response.status_code == 200
     return response.json()
 
@@ -75,6 +75,6 @@ def test_repeated_failure_is_unavailable(upstream, failure):
 
 def test_lookup_works_as_a_link(upstream):
     calls = upstream((200, {"data": CAR}))
-    response = client.get("/vehicle-lookup", params={"license_plate": "123-45-678"})
+    response = client.get("/vehicle-info", params={"license_plate": "123-45-678"})
     assert response.json()["status"] == "found"
     assert calls == ["12345678"]

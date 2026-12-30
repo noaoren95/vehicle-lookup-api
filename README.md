@@ -4,7 +4,7 @@ Sits between the voice agent and Encore's `vehicle-info` endpoint.
 
 ## Endpoints
 
-`POST /vehicle-lookup` with `{"license_plate": "123-45-678"}`
+`POST /vehicle-info` with `{"license_plate": "123-45-678"}`
 
 | `status` | Meaning | What the agent should do |
 |---|---|---|
@@ -13,7 +13,7 @@ Sits between the voice agent and Encore's `vehicle-info` endpoint.
 | `invalid_plate` | Not 7 or 8 digits | Ask for the digits again |
 | `unavailable` | Their API failed twice | Apologise and offer to try again |
 
-`GET /vehicle-lookup?license_plate=12345678` does the same lookup from a browser.
+`GET /vehicle-info?license_plate=12345678` does the same lookup from a browser.
 
 `GET /health` returns `{"ok": true}`.
 
