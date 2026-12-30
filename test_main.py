@@ -9,9 +9,9 @@ client = TestClient(main.app)
 CAR = {"manufacturer": "טויוטה", "model": "קורולה", "year": 2020, "color": "לבן"}
 
 
-def lookup(plate):
+def lookup(plate, code=200):
     response = client.post("/vehicle-info", json={"license_plate": plate})
-    assert response.status_code == 200
+    assert response.status_code == code
     return response.json()
 
 
@@ -49,7 +49,7 @@ def test_found_is_translated_and_plate_is_cleaned(upstream):
 @pytest.mark.parametrize("plate", ["", "123456", "123456789", "abc12345678"])
 def test_invalid_plate_never_reaches_their_api(upstream, plate):
     calls = upstream()
-    assert lookup(plate)["status"] == "invalid_plate"
+    assert lookup(plate, code=400)["status"] == "invalid_plate"
     assert calls == []
 
 
@@ -88,6 +88,6 @@ def test_unreadable_request_is_invalid_plate(upstream, body):
     response = client.post(
         "/vehicle-info", content=body, headers={"Content-Type": "application/json"}
     )
-    assert response.status_code == 200
+    assert response.status_code == 400
     assert response.json()["status"] == "invalid_plate"
     assert calls == []

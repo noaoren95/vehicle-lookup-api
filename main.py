@@ -1,8 +1,8 @@
 """Vehicle lookup API for the voice agent. It wraps Encore's vehicle-info endpoint.
 
-Every handled outcome returns HTTP 200 with a "status" field, so the agent
-always gets an answer it can act on:
-    found, not_found, invalid_plate, unavailable
+Every answer has a "status" field the agent can act on:
+    found, not_found, unavailable (HTTP 200)
+    invalid_plate (HTTP 400)
 """
 import logging
 import os
@@ -70,19 +70,22 @@ def fetch_vehicle(plate: str) -> dict:
     return {"status": "unavailable", "license_plate": plate}
 
 
-def invalid_plate(plate: str) -> dict:
-    return {
-        "status": "invalid_plate",
-        "license_plate": plate,
-        "message": "The license plate must be 7 or 8 digits.",
-    }
+def invalid_plate(plate: str) -> JSONResponse:
+    return JSONResponse(
+        status_code=400,
+        content={
+            "status": "invalid_plate",
+            "license_plate": plate,
+            "message": "The license plate must be 7 or 8 digits.",
+        },
+    )
 
 
 @app.exception_handler(RequestValidationError)
 def unreadable_request(request: Request, error: RequestValidationError):
     """A null, a decimal or broken JSON gets the same answer as a bad plate."""
     log.warning("Unreadable request: %s", error.errors())
-    return JSONResponse(invalid_plate(""))
+    return invalid_plate("")
 
 
 @app.get("/health")
@@ -95,9 +98,9 @@ def vehicle_lookup(request: LookupRequest):
     # Speech-to-text often adds spaces, dashes or dots between the digits.
     plate = re.sub(r"[\s.\-]", "", str(request.license_plate))
     if not re.fullmatch(r"[0-9]{7,8}", plate):
-        result = invalid_plate(plate)
-    else:
-        result = fetch_vehicle(plate)
+        log.info("Lookup %s -> invalid_plate", plate)
+        return invalid_plate(plate)
+    result = fetch_vehicle(plate)
     log.info("Lookup %s -> %s", plate, result["status"])
     return result
 
