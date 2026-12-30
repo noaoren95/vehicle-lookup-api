@@ -55,7 +55,7 @@ def test_invalid_plate_never_reaches_their_api(upstream, plate):
 
 def test_not_found_is_not_retried(upstream):
     calls = upstream((404, {"detail": {"success": False}}))
-    assert lookup("00000000")["status"] == "not_found"
+    assert lookup("00000000", code=404)["status"] == "not_found"
     assert len(calls) == 1
 
 
@@ -69,7 +69,7 @@ def test_one_failure_is_retried(upstream):
 ])
 def test_repeated_failure_is_unavailable(upstream, failure):
     calls = upstream(failure, failure)
-    assert lookup("12345678")["status"] == "unavailable"
+    assert lookup("12345678", code=503)["status"] == "unavailable"
     assert len(calls) == 2
 
 

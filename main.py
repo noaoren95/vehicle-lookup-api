@@ -1,8 +1,7 @@
 """Vehicle lookup API for the voice agent. It wraps Encore's vehicle-info endpoint.
 
 Every answer has a "status" field the agent can act on:
-    found, not_found, unavailable (HTTP 200)
-    invalid_plate (HTTP 400)
+    found (HTTP 200), invalid_plate (400), not_found (404), unavailable (503)
 """
 import logging
 import os
@@ -20,6 +19,7 @@ UPSTREAM_URL = os.getenv(
 )
 TIMEOUT_SECONDS = 3  # the caller is waiting on the line
 ATTEMPTS = 2
+STATUS_CODES = {"found": 200, "not_found": 404, "unavailable": 503}
 
 # Their API answers in Hebrew and the agent speaks English.
 # A value that is missing here is passed through as it is, and logged.
@@ -102,7 +102,7 @@ def vehicle_lookup(request: LookupRequest):
         return invalid_plate(plate)
     result = fetch_vehicle(plate)
     log.info("Lookup %s -> %s", plate, result["status"])
-    return result
+    return JSONResponse(result, status_code=STATUS_CODES[result["status"]])
 
 
 @app.get("/vehicle-info")
