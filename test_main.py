@@ -91,3 +91,9 @@ def test_unreadable_request_is_invalid_plate(upstream, body):
     assert response.status_code == 400
     assert response.json()["status"] == "invalid_plate"
     assert calls == []
+
+
+def test_returned_text_is_escaped(upstream):
+    upstream((200, {"data": {**CAR, "model": "<b>x</b>"}}))
+    assert lookup("12345678")["model"] == "&lt;b&gt;x&lt;/b&gt;"
+    assert lookup("<script>", code=400)["license_plate"] == "&lt;script&gt;"

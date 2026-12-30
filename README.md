@@ -22,6 +22,7 @@ Sits between the voice agent and Encore's `vehicle-info` endpoint.
 - Removes spaces, dashes and dots from the plate, and rejects bad input early.
 - Translates Hebrew values to English. Unknown values pass through and are logged.
 - Times out after 3 seconds and retries once.
+- HTML-escapes the text it sends back, to prevent XSS if it is shown on a web page.
 
 ## Run and test
 

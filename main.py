@@ -3,6 +3,7 @@
 Every answer has a "status" field the agent can act on:
     found (HTTP 200), invalid_plate (400), not_found (404), unavailable (503)
 """
+import html
 import logging
 import os
 import re
@@ -43,7 +44,8 @@ class LookupRequest(BaseModel):
 def to_english(value: str) -> str:
     if value not in ENGLISH and re.search(r"[\u0590-\u05FF]", value):
         log.warning("No English translation for %r", value)
-    return ENGLISH.get(value, value)
+    # Their text is outside input too, so it is escaped like the plate.
+    return html.escape(ENGLISH.get(value, value))
 
 
 def fetch_vehicle(plate: str) -> dict:
@@ -62,7 +64,7 @@ def fetch_vehicle(plate: str) -> dict:
                 "license_plate": plate,
                 "manufacturer": to_english(car["manufacturer"]),
                 "model": to_english(car["model"]),
-                "year": car["year"],
+                "year": int(car["year"]),
                 "color": to_english(car["color"]),
             }
         except (httpx.HTTPError, ValueError, KeyError, TypeError) as error:
@@ -75,7 +77,8 @@ def invalid_plate(plate: str) -> JSONResponse:
         status_code=400,
         content={
             "status": "invalid_plate",
-            "license_plate": plate,
+            # The only place the caller's raw text is sent back.
+            "license_plate": html.escape(plate),
             "message": "The license plate must be 7 or 8 digits.",
         },
     )
