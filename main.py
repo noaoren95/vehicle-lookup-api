@@ -9,7 +9,9 @@ import os
 import re
 
 import httpx
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 UPSTREAM_URL = os.getenv(
@@ -68,6 +70,21 @@ def fetch_vehicle(plate: str) -> dict:
     return {"status": "unavailable", "license_plate": plate}
 
 
+def invalid_plate(plate: str) -> dict:
+    return {
+        "status": "invalid_plate",
+        "license_plate": plate,
+        "message": "The license plate must be 7 or 8 digits.",
+    }
+
+
+@app.exception_handler(RequestValidationError)
+def unreadable_request(request: Request, error: RequestValidationError):
+    """A null, a decimal or broken JSON gets the same answer as a bad plate."""
+    log.warning("Unreadable request: %s", error.errors())
+    return JSONResponse(invalid_plate(""))
+
+
 @app.get("/health")
 def health():
     return {"ok": True}
@@ -78,7 +95,7 @@ def vehicle_lookup(request: LookupRequest):
     # Speech-to-text often adds spaces, dashes or dots between the digits.
     plate = re.sub(r"[\s.\-]", "", str(request.license_plate))
     if not re.fullmatch(r"[0-9]{7,8}", plate):
-        result = {"status": "invalid_plate", "license_plate": plate}
+        result = invalid_plate(plate)
     else:
         result = fetch_vehicle(plate)
     log.info("Lookup %s -> %s", plate, result["status"])

@@ -78,3 +78,16 @@ def test_lookup_works_as_a_link(upstream):
     response = client.get("/vehicle-info", params={"license_plate": "123-45-678"})
     assert response.json()["status"] == "found"
     assert calls == ["12345678"]
+
+
+@pytest.mark.parametrize("body", [
+    '{"license_plate": null}', '{"license_plate": 12345.5}', "not json", "",
+])
+def test_unreadable_request_is_invalid_plate(upstream, body):
+    calls = upstream()
+    response = client.post(
+        "/vehicle-info", content=body, headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 200
+    assert response.json()["status"] == "invalid_plate"
+    assert calls == []

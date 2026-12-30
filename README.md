@@ -10,7 +10,7 @@ Sits between the voice agent and Encore's `vehicle-info` endpoint.
 |---|---|---|
 | `found` | Includes manufacturer, model, year, color | Confirm the car with the caller |
 | `not_found` | No such vehicle | Ask the caller to repeat the plate |
-| `invalid_plate` | Not 7 or 8 digits | Ask for the digits again |
+| `invalid_plate` | Not 7 or 8 digits, or an unreadable request. Includes a `message` | Ask for the digits again |
 | `unavailable` | Their API failed twice | Apologise and offer to try again |
 
 `GET /vehicle-info?license_plate=12345678` does the same lookup from a browser.
