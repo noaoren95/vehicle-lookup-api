@@ -1,7 +1,7 @@
 """Vehicle lookup API for the voice agent. It wraps Encore's vehicle-info endpoint.
 
 Every answer has a "status" field the agent can act on:
-    found (HTTP 200), invalid_plate (422), not_found (404), unavailable (503)
+    found (HTTP 200), invalid_plate (422, or 400 if the body cannot be parsed), not_found (404), unavailable (503)
 """
 import html
 import logging
@@ -10,9 +10,11 @@ import re
 
 import httpx
 from fastapi import FastAPI, Request
+from fastapi.exception_handlers import http_exception_handler
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from starlette.exceptions import HTTPException
 
 UPSTREAM_URL = os.getenv(
     "UPSTREAM_URL",
@@ -72,9 +74,9 @@ def fetch_vehicle(plate: str) -> dict:
     return {"status": "unavailable", "license_plate": plate}
 
 
-def invalid_plate(plate: str) -> JSONResponse:
+def invalid_plate(plate: str, status_code: int = 422) -> JSONResponse:
     return JSONResponse(
-        status_code=422,
+        status_code=status_code,
         content={
             "status": "invalid_plate",
             # The only place the caller's raw text is sent back.
@@ -85,10 +87,22 @@ def invalid_plate(plate: str) -> JSONResponse:
 
 
 @app.exception_handler(RequestValidationError)
-def unreadable_request(request: Request, error: RequestValidationError):
-    """A null, a decimal or broken JSON gets the same answer as a bad plate."""
+async def unreadable_request(request: Request, error: RequestValidationError):
+    """Broken or empty JSON is a 400. A null or a decimal is a bad plate (422)."""
     log.warning("Unreadable request: %s", error.errors())
-    return invalid_plate("")
+    unparsable = not await request.body() or any(
+        item["type"] == "json_invalid" for item in error.errors()
+    )
+    return invalid_plate("", 400 if unparsable else 422)
+
+
+@app.exception_handler(HTTPException)
+async def http_error(request: Request, error: HTTPException):
+    """FastAPI raises a 400 of its own for a body that is not valid text."""
+    if error.status_code == 400:
+        log.warning("Unreadable request: %s", error.detail)
+        return invalid_plate("", 400)
+    return await http_exception_handler(request, error)
 
 
 @app.get("/health")
