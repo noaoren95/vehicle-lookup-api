@@ -1,7 +1,7 @@
 """Vehicle lookup API for the voice agent. It wraps Encore's vehicle-info endpoint.
 
 Every answer has a "status" field the agent can act on:
-    found (HTTP 200), invalid_plate (400), not_found (404), unavailable (503)
+    found (HTTP 200), invalid_plate (422), not_found (404), unavailable (503)
 """
 import html
 import logging
@@ -74,7 +74,7 @@ def fetch_vehicle(plate: str) -> dict:
 
 def invalid_plate(plate: str) -> JSONResponse:
     return JSONResponse(
-        status_code=400,
+        status_code=422,
         content={
             "status": "invalid_plate",
             # The only place the caller's raw text is sent back.

@@ -49,7 +49,7 @@ def test_found_is_translated_and_plate_is_cleaned(upstream):
 @pytest.mark.parametrize("plate", ["", "123456", "123456789", "abc12345678"])
 def test_invalid_plate_never_reaches_their_api(upstream, plate):
     calls = upstream()
-    assert lookup(plate, code=400)["status"] == "invalid_plate"
+    assert lookup(plate, code=422)["status"] == "invalid_plate"
     assert calls == []
 
 
@@ -88,7 +88,7 @@ def test_unreadable_request_is_invalid_plate(upstream, body):
     response = client.post(
         "/vehicle-info", content=body, headers={"Content-Type": "application/json"}
     )
-    assert response.status_code == 400
+    assert response.status_code == 422
     assert response.json()["status"] == "invalid_plate"
     assert calls == []
 
@@ -96,4 +96,4 @@ def test_unreadable_request_is_invalid_plate(upstream, body):
 def test_returned_text_is_escaped(upstream):
     upstream((200, {"data": {**CAR, "model": "<b>x</b>"}}))
     assert lookup("12345678")["model"] == "&lt;b&gt;x&lt;/b&gt;"
-    assert lookup("<script>", code=400)["license_plate"] == "&lt;script&gt;"
+    assert lookup("<script>", code=422)["license_plate"] == "&lt;script&gt;"
